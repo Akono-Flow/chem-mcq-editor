@@ -1,0 +1,3221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemistry MCQ Editor</title>
+    
+    <!-- KaTeX for math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
+    
+    <!-- Marked.js for markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-tertiary: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border: #cbd5e1;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 400px;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            grid-column: 1 / -1;
+            background: var(--primary);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-primary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .section-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+
+        .section-item {
+            padding: 0.75rem;
+            margin-bottom: 0.25rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .section-item.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .section-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .section-count {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+
+        .section-actions {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        /* Main Editor */
+        .main-editor {
+            background: var(--bg-primary);
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 2rem;
+        }
+
+        .editor-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Question List */
+        .question-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .question-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .question-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .question-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+
+        .question-card-number {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .question-card-type {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            background: var(--bg-tertiary);
+            border-radius: 0.25rem;
+            color: var(--text-secondary);
+        }
+
+        .question-card-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 0.625rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border: none;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #16a34a;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-small {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+        }
+
+        .btn-icon {
+            padding: 0.375rem;
+            min-width: 28px;
+            justify-content: center;
+        }
+
+        /* Options Container */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .option-item {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 0.375rem;
+            border: 1px solid var(--border);
+        }
+
+        .option-letter {
+            width: 32px;
+            height: 32px;
+            background: var(--secondary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        /* List Items */
+        .list-items-container,
+        .combinations-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .list-item {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .list-item-number {
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .combination-item {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 0.375rem;
+            border: 1px solid var(--border);
+        }
+
+        .combination-checkboxes {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+
+        /* Image Upload */
+        .image-upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 0.5rem;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg-secondary);
+        }
+
+        .image-upload-area:hover {
+            border-color: var(--primary);
+            background: var(--bg-tertiary);
+        }
+
+        .image-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            border-radius: 0.375rem;
+        }
+
+        .image-remove {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 28px;
+            height: 28px;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.25rem;
+        }
+
+        /* Table Editor Styles */
+        .table-editor {
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background: var(--bg-secondary);
+        }
+
+        .table-editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .table-editor-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .table-editor-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .table-grid {
+            display: grid;
+            gap: 1px;
+            background: var(--border);
+            overflow-x: auto;
+        }
+
+        .table-cell {
+            background: white;
+            padding: 0.5rem;
+            min-height: 40px;
+        }
+
+        .table-cell input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            padding: 0.25rem;
+            font-size: 0.875rem;
+        }
+
+        .table-cell input:focus {
+            outline: 2px solid var(--primary);
+            border-radius: 0.25rem;
+        }
+
+        .table-header-cell {
+            background: var(--bg-tertiary);
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .table-options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .table-option-row {
+            display: flex;
+            gap: 0.5rem;
+            align-items: flex-start;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 0.375rem;
+            border: 1px solid var(--border);
+        }
+
+        .table-option-columns {
+            display: grid;
+            gap: 0.5rem;
+            flex: 1;
+        }
+
+        /* Preview Panel */
+        .preview-panel {
+            background: var(--bg-primary);
+            border-left: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .preview-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .preview-content {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+        }
+
+        .preview-question {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            border-radius: 0.375rem;
+            margin: 1rem 0;
+        }
+
+        .preview-list-items {
+            margin: 1rem 0;
+            padding-left: 1rem;
+        }
+
+        .preview-list-item {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .preview-list-number {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .preview-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .preview-option {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .preview-option.correct {
+            background: #f0fdf4;
+            border-color: var(--success);
+        }
+
+        .preview-option-letter {
+            width: 28px;
+            height: 28px;
+            background: var(--secondary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.875rem;
+            flex-shrink: 0;
+        }
+
+        .preview-option.correct .preview-option-letter {
+            background: var(--success);
+        }
+
+        .preview-option-content {
+            flex: 1;
+        }
+
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.875rem;
+        }
+
+        .preview-table th,
+        .preview-table td {
+            border: 1px solid var(--border);
+            padding: 0.5rem;
+            text-align: left;
+        }
+
+        .preview-table th {
+            background: var(--bg-tertiary);
+            font-weight: 600;
+        }
+
+        .preview-explanation {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 0.375rem;
+            margin-top: 1rem;
+        }
+
+        .preview-explanation-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .modal-body {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+
+        /* Metadata Grid */
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        /* Editor Actions */
+        .editor-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-muted {
+            color: var(--text-secondary);
+        }
+
+        .text-small {
+            font-size: 0.75rem;
+        }
+
+        .mb-1 {
+            margin-bottom: 0.5rem;
+        }
+
+        .mb-2 {
+            margin-bottom: 1rem;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .flex-col {
+            flex-direction: column;
+        }
+
+        .gap-2 {
+            gap: 0.5rem;
+        }
+
+        .items-center {
+            align-items: center;
+        }
+
+        /* Linked Questions Styles */
+        .sub-question-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .sub-question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sub-question-title {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .sub-question-number {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sub-question-body {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* Markdown Styling */
+        .markdown-content h1,
+        .markdown-content h2,
+        .markdown-content h3,
+        .markdown-content h4 {
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .markdown-content h1 { font-size: 1.5rem; }
+        .markdown-content h2 { font-size: 1.3rem; }
+        .markdown-content h3 { font-size: 1.1rem; }
+        .markdown-content h4 { font-size: 1rem; }
+
+        .markdown-content p {
+            margin-bottom: 1rem;
+        }
+
+        .markdown-content strong {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .markdown-content em {
+            font-style: italic;
+        }
+
+        .markdown-content ul,
+        .markdown-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .markdown-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-content code {
+            background: var(--bg-secondary);
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.25rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .markdown-content pre {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+
+        .markdown-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .markdown-content blockquote {
+            border-left: 4px solid var(--primary);
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .markdown-content hr {
+            border: none;
+            border-top: 2px solid var(--border);
+            margin: 1.5rem 0;
+        }
+
+        .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .markdown-content table th,
+        .markdown-content table td {
+            border: 1px solid var(--border);
+            padding: 0.5rem;
+            text-align: left;
+        }
+
+        .markdown-content table th {
+            background: var(--bg-secondary);
+            font-weight: 600;
+        }
+
+        /* KaTeX Math Styling */
+        .katex-display {
+            margin: 1rem 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .katex {
+            font-size: 1.1em;
+        }
+
+        /* Ensure math doesn't break layout */
+        .katex-html {
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: white;
+            color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 12px var(--shadow);
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        .toast.warning {
+            background: var(--warning);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .app-container {
+                grid-template-columns: 250px 1fr 350px;
+            }
+        }
+
+        @media (max-width: 968px) {
+            .preview-panel {
+                display: none;
+            }
+            .app-container {
+                grid-template-columns: 250px 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Chemistry MCQ Editor</h1>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="app.importJSON()">📥 Import JSON</button>
+                <button class="btn btn-success" onclick="app.exportJSON()">📤 Export JSON</button>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <input type="text" class="search-box" id="searchBox" placeholder="Search sections..." onkeyup="app.filterSections()">
+                <button class="btn btn-primary" style="width: 100%;" onclick="app.addSection()">+ Add Section</button>
+            </div>
+            <div class="section-list" id="sectionList"></div>
+        </div>
+
+        <!-- Main Editor -->
+        <div class="main-editor">
+            <div id="sectionView" class="hidden">
+                <div class="editor-header">
+                    <div>
+                        <h2 class="editor-title" id="sectionTitle"></h2>
+                        <p class="text-muted text-small">Section ID: <span id="sectionId"></span></p>
+                    </div>
+                    <button class="btn btn-primary" onclick="app.addQuestion()">+ Add Question</button>
+                </div>
+                <div class="question-list" id="questionList"></div>
+            </div>
+
+            <div id="questionEditor" class="hidden">
+                <div class="editor-header">
+                    <h2 class="editor-title">Edit Question</h2>
+                    <button class="btn btn-secondary btn-small" onclick="app.backToSection()">← Back to Section</button>
+                </div>
+
+                <!-- Question Type -->
+                <div class="form-group">
+                    <label class="form-label">Question Type</label>
+                    <select class="form-select" id="questionType" onchange="app.changeQuestionType()">
+                        <option value="standard">Standard MCQ</option>
+                        <option value="list-combo">List-Combination (CAPE Style)</option>
+                        <option value="image-options">Image-Based Options</option>
+                        <option value="table-options">Table Options</option>
+                        <option value="table-reference">Standard with Table Reference</option>
+                        <option value="linked-questions">Linked Questions (Shared Context)</option>
+                    </select>
+                </div>
+
+                <!-- Reference Table (for table-reference type) -->
+                <div id="referenceTableSection" class="form-group hidden">
+                    <label class="form-label">Reference Table</label>
+                    <div class="table-editor">
+                        <div class="table-editor-header">
+                            <span class="table-editor-title">Table Setup</span>
+                            <div class="table-editor-controls">
+                                <button class="btn btn-secondary btn-small" onclick="app.addRefTableColumn()">+ Column</button>
+                                <button class="btn btn-secondary btn-small" onclick="app.addRefTableRow()">+ Row</button>
+                            </div>
+                        </div>
+                        <div id="referenceTableGrid"></div>
+                    </div>
+                </div>
+
+                <!-- Linked Questions (for linked-questions type) -->
+                <div id="linkedQuestionsSection" class="form-group hidden">
+                    <label class="form-label">Group Label</label>
+                    <input type="text" class="form-input" id="groupLabel" placeholder="e.g., Items 2-3, Questions 5-7">
+                    
+                    <label class="form-label" style="margin-top: 1rem;">Shared Context</label>
+                    <textarea class="form-textarea" id="sharedContext" placeholder="Enter the shared context/scenario that applies to all questions..."></textarea>
+                    
+                    <label class="form-label" style="margin-top: 1rem;">Shared Image (Optional)</label>
+                    <div class="image-upload-area" onclick="document.getElementById('sharedImageInput').click()">
+                        <div id="sharedImagePreview">
+                            📷 Click to upload shared image
+                        </div>
+                    </div>
+                    <input type="file" id="sharedImageInput" accept="image/*" style="display:none;" onchange="app.handleSharedImage(event)">
+                    
+                    <label class="form-label" style="margin-top: 1rem;">Shared Reference Table (Optional)</label>
+                    <div class="table-editor">
+                        <div class="table-editor-header">
+                            <span class="table-editor-title">Table Setup</span>
+                            <div class="table-editor-controls">
+                                <button class="btn btn-secondary btn-small" onclick="app.addSharedTableColumn()">+ Column</button>
+                                <button class="btn btn-secondary btn-small" onclick="app.addSharedTableRow()">+ Row</button>
+                            </div>
+                        </div>
+                        <div id="sharedTableGrid"></div>
+                    </div>
+                    
+                    <label class="form-label" style="margin-top: 1.5rem;">Sub-Questions</label>
+                    <div id="subQuestionsContainer"></div>
+                    <button class="btn btn-secondary btn-small" onclick="app.addSubQuestion()" id="addSubQuestionBtn">+ Add Question</button>
+                    <p class="text-small text-muted" style="margin-top: 0.5rem;">Maximum 3 questions per group</p>
+                </div>
+
+                <!-- Question Text -->
+                <div class="form-group">
+                    <label class="form-label">Question Text</label>
+                    <textarea class="form-textarea" id="questionText" placeholder="Enter the question..."></textarea>
+                    <p class="text-small text-muted">Formatting: H2O → H₂O, SO4^2- → SO₄²⁻, C#C → C≡C</p>
+                </div>
+
+                <!-- Question Image -->
+                <div class="form-group">
+                    <label class="form-label">Question Image (Optional)</label>
+                    <div class="image-upload-area" onclick="document.getElementById('questionImageInput').click()">
+                        <div id="questionImagePreview">
+                            📷 Click to upload image
+                        </div>
+                    </div>
+                    <input type="file" id="questionImageInput" accept="image/*" style="display:none;" onchange="app.handleQuestionImage(event)">
+                </div>
+
+                <!-- List Items (for list-combo) -->
+                <div id="listItemsSection" class="form-group hidden">
+                    <label class="form-label">List Items</label>
+                    <div class="list-items-container" id="listItemsContainer"></div>
+                    <button class="btn btn-secondary btn-small" onclick="app.addListItem()">+ Add Item</button>
+                </div>
+
+                <!-- Combinations (for list-combo) -->
+                <div id="combinationsSection" class="form-group hidden">
+                    <label class="form-label">Answer Combinations</label>
+                    <div class="combinations-container" id="combinationsContainer"></div>
+                    <button class="btn btn-secondary btn-small" onclick="app.addCombination()">+ Add Combination</button>
+                </div>
+
+                <!-- Table Options (for table-options) -->
+                <div id="tableOptionsSection" class="form-group hidden">
+                    <label class="form-label">Table Options</label>
+                    <div class="table-editor">
+                        <div class="table-editor-header">
+                            <span class="table-editor-title">Column Headers</span>
+                            <div class="table-editor-controls">
+                                <button class="btn btn-secondary btn-small" onclick="app.addTableOptionColumn()">+ Column</button>
+                            </div>
+                        </div>
+                        <div id="tableOptionHeaders"></div>
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <div class="table-options-container" id="tableOptionsContainer"></div>
+                    </div>
+                </div>
+
+                <!-- Options -->
+                <div id="optionsSection" class="form-group">
+                    <label class="form-label">Answer Options</label>
+                    <div class="options-container" id="optionsContainer"></div>
+                </div>
+
+                <!-- Explanation -->
+                <div class="form-group">
+                    <label class="form-label">Explanation</label>
+                    <textarea class="form-textarea" id="explanation" placeholder="Explain why this is the correct answer..."></textarea>
+                </div>
+
+                <!-- Metadata -->
+                <div class="form-group">
+                    <label class="form-label">Metadata (Optional)</label>
+                    <div class="metadata-grid">
+                        <div>
+                            <label class="form-label text-small">Topic</label>
+                            <input type="text" class="form-input" id="metaTopic" placeholder="e.g., Catenation">
+                        </div>
+                        <div>
+                            <label class="form-label text-small">Difficulty</label>
+                            <select class="form-select" id="metaDifficulty">
+                                <option value="">Select...</option>
+                                <option value="Easy">Easy</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Hard">Hard</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label text-small">Question Type</label>
+                            <input type="text" class="form-input" id="metaQuestionType" placeholder="e.g., Conceptual">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="editor-actions">
+                    <button class="btn btn-secondary" onclick="app.cancelEdit()">Cancel</button>
+                    <button class="btn btn-danger" onclick="app.deleteQuestion()">Delete Question</button>
+                    <button class="btn btn-success" onclick="app.saveQuestion(true)">Save & New</button>
+                    <button class="btn btn-primary" onclick="app.saveQuestion(false)">Save Question</button>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state">
+                <div class="empty-state-icon">📚</div>
+                <h3>No Section Selected</h3>
+                <p class="text-muted">Select a section from the sidebar or create a new one to get started.</p>
+            </div>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="preview-panel">
+            <div class="preview-header">
+                <h3 class="preview-title">Preview</h3>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="studentMode" onchange="app.updatePreview()">
+                    Student Mode
+                </label>
+            </div>
+            <div class="preview-content" id="previewContent">
+                <div class="empty-state">
+                    <div class="empty-state-icon">👁️</div>
+                    <p class="text-muted">Preview will appear here</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Modal -->
+    <div id="sectionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Section Details</h3>
+                <span class="modal-close" onclick="app.closeSectionModal()">×</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Section ID</label>
+                    <input type="text" class="form-input" id="sectionIdInput" placeholder="e.g., 1.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Section Title</label>
+                    <input type="text" class="form-input" id="sectionTitleInput" placeholder="e.g., Organic Chemistry">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="app.closeSectionModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="app.saveSectionModal()">Save Section</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const app = {
+            data: {
+                sections: [],
+                currentSection: null,
+                currentQuestion: null,
+                editingQuestion: false
+            },
+
+            init() {
+                this.loadFromStorage();
+                this.render();
+            },
+
+            // Section Management
+            addSection() {
+                document.getElementById('sectionIdInput').value = '';
+                document.getElementById('sectionTitleInput').value = '';
+                document.getElementById('sectionModal').classList.add('active');
+            },
+
+            editSection(sectionId) {
+                const section = this.data.sections.find(s => s.id === sectionId);
+                if (!section) return;
+
+                document.getElementById('sectionIdInput').value = section.id;
+                document.getElementById('sectionTitleInput').value = section.title;
+                document.getElementById('sectionModal').classList.add('active');
+            },
+
+            deleteSection(sectionId) {
+                if (!confirm('Delete this section and all its questions?')) return;
+
+                this.data.sections = this.data.sections.filter(s => s.id !== sectionId);
+                
+                if (this.data.currentSection === sectionId) {
+                    this.data.currentSection = null;
+                    this.data.currentQuestion = null;
+                    this.data.editingQuestion = false;
+                }
+
+                this.saveToStorage();
+                this.render();
+                this.showToast('Section deleted', 'success');
+            },
+
+            saveSectionModal() {
+                const id = document.getElementById('sectionIdInput').value.trim();
+                const title = document.getElementById('sectionTitleInput').value.trim();
+
+                if (!id || !title) {
+                    this.showToast('Please fill in all fields', 'error');
+                    return;
+                }
+
+                const existingSection = this.data.sections.find(s => s.id === id);
+                if (existingSection) {
+                    existingSection.title = title;
+                } else {
+                    this.data.sections.push({
+                        id: id,
+                        title: title,
+                        learnBlocks: null,
+                        learnHTML: null,
+                        questions: []
+                    });
+                }
+
+                this.closeSectionModal();
+                this.saveToStorage();
+                this.render();
+                this.showToast('Section saved', 'success');
+            },
+
+            closeSectionModal() {
+                document.getElementById('sectionModal').classList.remove('active');
+            },
+
+            selectSection(sectionId) {
+                this.data.currentSection = sectionId;
+                this.data.currentQuestion = null;
+                this.data.editingQuestion = false;
+                this.render();
+            },
+
+            filterSections() {
+                const search = document.getElementById('searchBox').value.toLowerCase();
+                const items = document.querySelectorAll('.section-item');
+                
+                items.forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(search) ? 'flex' : 'none';
+                });
+            },
+
+            // Question Management
+            addQuestion() {
+                const section = this.getCurrentSection();
+                if (!section) return;
+
+                this.data.currentQuestion = {
+                    uid: 'q_' + Date.now(),
+                    questionType: 'standard',
+                    questionText: '',
+                    options: [
+                        { text: '', isCorrect: false, image: null },
+                        { text: '', isCorrect: false, image: null },
+                        { text: '', isCorrect: false, image: null },
+                        { text: '', isCorrect: false, image: null }
+                    ],
+                    explanation: '',
+                    image: null,
+                    listItems: [],
+                    combinations: [],
+                    referenceTable: null,
+                    tableOptions: null,
+                    meta: {
+                        topic: '',
+                        difficulty: '',
+                        questionType: ''
+                    }
+                };
+                this.data.editingQuestion = true;
+                this.render();
+                this.populateQuestionEditor();
+            },
+
+            editQuestion(questionUid) {
+                const section = this.getCurrentSection();
+                if (!section) return;
+
+                const question = section.questions.find(q => q.uid === questionUid);
+                if (!question) return;
+
+                this.data.currentQuestion = JSON.parse(JSON.stringify(question));
+                this.data.editingQuestion = true;
+                this.render();
+                this.populateQuestionEditor();
+            },
+
+            saveQuestion(andNew = false) {
+                const section = this.getCurrentSection();
+                if (!section) return;
+
+                // Get values from form
+                const qType = this.data.currentQuestion.questionType;
+                
+                if (qType !== 'linked-questions') {
+                    this.data.currentQuestion.questionText = document.getElementById('questionText').value;
+                    this.data.currentQuestion.explanation = document.getElementById('explanation').value;
+                }
+                
+                this.data.currentQuestion.meta.topic = document.getElementById('metaTopic').value;
+                this.data.currentQuestion.meta.difficulty = document.getElementById('metaDifficulty').value;
+                this.data.currentQuestion.meta.questionType = document.getElementById('metaQuestionType').value;
+
+                // Update based on question type
+                if (qType === 'linked-questions') {
+                    // Save linked questions data
+                    this.data.currentQuestion.linkedQuestions.groupLabel = document.getElementById('groupLabel').value;
+                    this.data.currentQuestion.linkedQuestions.sharedContext = document.getElementById('sharedContext').value;
+                } else if (qType === 'table-options') {
+                    // Table options are already updated via event handlers
+                } else if (qType !== 'list-combo') {
+                    // Update standard/image options
+                    this.data.currentQuestion.options.forEach((opt, i) => {
+                        const input = document.getElementById(`option-${i}`);
+                        if (input) opt.text = input.value;
+                        
+                        const checkbox = document.getElementById(`correct-${i}`);
+                        if (checkbox) opt.isCorrect = checkbox.checked;
+                    });
+                }
+
+                // Validate
+                if (!this.validateQuestion()) return;
+
+                // Save to section
+                const existingIndex = section.questions.findIndex(q => q.uid === this.data.currentQuestion.uid);
+                if (existingIndex >= 0) {
+                    section.questions[existingIndex] = this.data.currentQuestion;
+                } else {
+                    section.questions.push(this.data.currentQuestion);
+                }
+
+                this.saveToStorage();
+                this.showToast('Question saved', 'success');
+
+                if (andNew) {
+                    this.addQuestion();
+                } else {
+                    this.backToSection();
+                }
+            },
+
+            deleteQuestion() {
+                if (!confirm('Are you sure you want to delete this question?')) return;
+
+                const section = this.getCurrentSection();
+                if (!section || !this.data.currentQuestion) return;
+
+                section.questions = section.questions.filter(q => q.uid !== this.data.currentQuestion.uid);
+                this.saveToStorage();
+                this.showToast('Question deleted', 'success');
+                this.backToSection();
+            },
+
+            cancelEdit() {
+                if (confirm('Discard changes?')) {
+                    this.backToSection();
+                }
+            },
+
+            backToSection() {
+                this.data.editingQuestion = false;
+                this.data.currentQuestion = null;
+                this.render();
+            },
+
+            validateQuestion() {
+                const q = this.data.currentQuestion;
+                
+                if (q.questionType === 'linked-questions') {
+                    const lq = q.linkedQuestions;
+                    
+                    if (!lq.groupLabel.trim()) {
+                        this.showToast('Please enter a group label (e.g., "Items 2-3")', 'error');
+                        return false;
+                    }
+                    
+                    if (!lq.sharedContext.trim()) {
+                        this.showToast('Please enter shared context for linked questions', 'error');
+                        return false;
+                    }
+                    
+                    if (lq.subQuestions.length < 2) {
+                        this.showToast('Linked questions must have at least 2 sub-questions', 'error');
+                        return false;
+                    }
+                    
+                    // Validate each sub-question
+                    for (let i = 0; i < lq.subQuestions.length; i++) {
+                        const sq = lq.subQuestions[i];
+                        
+                        if (!sq.questionNumber.trim()) {
+                            this.showToast(`Sub-question ${i + 1}: Please enter a question number`, 'error');
+                            return false;
+                        }
+                        
+                        if (!sq.question.trim()) {
+                            this.showToast(`Sub-question ${i + 1}: Please enter question text`, 'error');
+                            return false;
+                        }
+                        
+                        const hasText = sq.options.some(o => o.text.trim());
+                        if (!hasText) {
+                            this.showToast(`Sub-question ${i + 1}: Please fill in at least one option`, 'error');
+                            return false;
+                        }
+                        
+                        const hasCorrect = sq.options.some(o => o.isCorrect);
+                        if (!hasCorrect) {
+                            this.showToast(`Sub-question ${i + 1}: Please mark one option as correct`, 'error');
+                            return false;
+                        }
+                    }
+                    
+                    return true;
+                }
+                
+                if (!q.questionText.trim()) {
+                    this.showToast('Please enter a question', 'error');
+                    return false;
+                }
+
+                if (q.questionType === 'list-combo') {
+                    if (q.listItems.length < 2) {
+                        this.showToast('Please add at least 2 list items', 'error');
+                        return false;
+                    }
+                    if (q.combinations.length === 0) {
+                        this.showToast('Please add at least one combination', 'error');
+                        return false;
+                    }
+                    if (!q.combinations.some(c => c.isCorrect)) {
+                        this.showToast('Please mark one combination as correct', 'error');
+                        return false;
+                    }
+                } else if (q.questionType === 'table-options') {
+                    if (!q.tableOptions || q.tableOptions.options.length === 0) {
+                        this.showToast('Please add at least one table option', 'error');
+                        return false;
+                    }
+                    if (!q.tableOptions.options.some(o => o.isCorrect)) {
+                        this.showToast('Please mark one option as correct', 'error');
+                        return false;
+                    }
+                } else {
+                    const hasText = q.options.some(o => o.text.trim());
+                    const hasCorrect = q.options.some(o => o.isCorrect);
+                    
+                    if (!hasText) {
+                        this.showToast('Please fill in at least one option', 'error');
+                        return false;
+                    }
+                    
+                    if (!hasCorrect) {
+                        this.showToast('Please mark one option as correct', 'error');
+                        return false;
+                    }
+                }
+
+                return true;
+            },
+
+            changeQuestionType() {
+                const type = document.getElementById('questionType').value;
+                this.data.currentQuestion.questionType = type;
+                
+                // Initialize structures based on type
+                if (type === 'list-combo') {
+                    if (!this.data.currentQuestion.listItems.length) {
+                        this.data.currentQuestion.listItems = ['', '', '', ''];
+                    }
+                    if (!this.data.currentQuestion.combinations.length) {
+                        this.data.currentQuestion.combinations = [];
+                    }
+                } else if (type === 'table-reference') {
+                    if (!this.data.currentQuestion.referenceTable) {
+                        this.data.currentQuestion.referenceTable = {
+                            headers: ['Column 1', 'Column 2'],
+                            rows: [['', ''], ['', '']]
+                        };
+                    }
+                } else if (type === 'table-options') {
+                    if (!this.data.currentQuestion.tableOptions) {
+                        this.data.currentQuestion.tableOptions = {
+                            columnHeaders: ['Column 1', 'Column 2'],
+                            options: [
+                                { columns: ['', ''], isCorrect: false },
+                                { columns: ['', ''], isCorrect: false },
+                                { columns: ['', ''], isCorrect: false },
+                                { columns: ['', ''], isCorrect: false }
+                            ]
+                        };
+                    }
+                } else if (type === 'linked-questions') {
+                    if (!this.data.currentQuestion.linkedQuestions) {
+                        this.data.currentQuestion.linkedQuestions = {
+                            groupLabel: '',
+                            sharedContext: '',
+                            sharedImage: null,
+                            sharedTable: null,
+                            subQuestions: [
+                                {
+                                    questionNumber: '2',
+                                    questionType: 'standard',
+                                    question: '',
+                                    options: [
+                                        { text: '', isCorrect: false },
+                                        { text: '', isCorrect: false },
+                                        { text: '', isCorrect: false },
+                                        { text: '', isCorrect: false }
+                                    ],
+                                    explanation: ''
+                                },
+                                {
+                                    questionNumber: '3',
+                                    questionType: 'standard',
+                                    question: '',
+                                    options: [
+                                        { text: '', isCorrect: false },
+                                        { text: '', isCorrect: false },
+                                        { text: '', isCorrect: false },
+                                        { text: '', isCorrect: false }
+                                    ],
+                                    explanation: ''
+                                }
+                            ]
+                        };
+                    }
+                }
+                
+                this.render();
+                this.populateQuestionEditor();
+            },
+
+            // Reference Table Management
+            addRefTableColumn() {
+                const table = this.data.currentQuestion.referenceTable;
+                if (!table) return;
+
+                table.headers.push(`Column ${table.headers.length + 1}`);
+                table.rows.forEach(row => row.push(''));
+                this.renderReferenceTable();
+            },
+
+            addRefTableRow() {
+                const table = this.data.currentQuestion.referenceTable;
+                if (!table) return;
+
+                const newRow = new Array(table.headers.length).fill('');
+                table.rows.push(newRow);
+                this.renderReferenceTable();
+            },
+
+            removeRefTableColumn(colIndex) {
+                const table = this.data.currentQuestion.referenceTable;
+                if (!table || table.headers.length <= 1) return;
+
+                table.headers.splice(colIndex, 1);
+                table.rows.forEach(row => row.splice(colIndex, 1));
+                this.renderReferenceTable();
+            },
+
+            removeRefTableRow(rowIndex) {
+                const table = this.data.currentQuestion.referenceTable;
+                if (!table || table.rows.length <= 1) return;
+
+                table.rows.splice(rowIndex, 1);
+                this.renderReferenceTable();
+            },
+
+            updateRefTableHeader(colIndex, value) {
+                this.data.currentQuestion.referenceTable.headers[colIndex] = value;
+                this.updatePreview();
+            },
+
+            updateRefTableCell(rowIndex, colIndex, value) {
+                this.data.currentQuestion.referenceTable.rows[rowIndex][colIndex] = value;
+                this.updatePreview();
+            },
+
+            renderReferenceTable() {
+                const container = document.getElementById('referenceTableGrid');
+                const table = this.data.currentQuestion.referenceTable;
+                if (!table) return;
+
+                const colCount = table.headers.length;
+                container.style.gridTemplateColumns = `repeat(${colCount + 1}, 1fr)`;
+
+                let html = '';
+                
+                // Header row
+                html += '<div class="table-cell table-header-cell"></div>'; // Empty corner
+                table.headers.forEach((header, i) => {
+                    html += `
+                        <div class="table-cell table-header-cell">
+                            <input type="text" value="${header}" 
+                                onchange="app.updateRefTableHeader(${i}, this.value)"
+                                placeholder="Header ${i + 1}">
+                            ${colCount > 1 ? `
+                                <button class="btn btn-danger btn-icon btn-small" 
+                                    style="margin-top: 0.25rem;"
+                                    onclick="app.removeRefTableColumn(${i})">×</button>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                // Data rows
+                table.rows.forEach((row, rowIndex) => {
+                    html += `
+                        <div class="table-cell table-header-cell">
+                            Row ${rowIndex + 1}
+                            ${table.rows.length > 1 ? `
+                                <button class="btn btn-danger btn-icon btn-small" 
+                                    style="margin-left: 0.5rem;"
+                                    onclick="app.removeRefTableRow(${rowIndex})">×</button>
+                            ` : ''}
+                        </div>
+                    `;
+                    row.forEach((cell, colIndex) => {
+                        html += `
+                            <div class="table-cell">
+                                <input type="text" value="${cell}" 
+                                    onchange="app.updateRefTableCell(${rowIndex}, ${colIndex}, this.value)"
+                                    placeholder="Data">
+                            </div>
+                        `;
+                    });
+                });
+
+                container.innerHTML = html;
+                this.updatePreview();
+            },
+
+            // Table Options Management
+            addTableOptionColumn() {
+                const tableOpts = this.data.currentQuestion.tableOptions;
+                if (!tableOpts) return;
+
+                tableOpts.columnHeaders.push(`Column ${tableOpts.columnHeaders.length + 1}`);
+                tableOpts.options.forEach(opt => opt.columns.push(''));
+                this.renderTableOptions();
+            },
+
+            removeTableOptionColumn(colIndex) {
+                const tableOpts = this.data.currentQuestion.tableOptions;
+                if (!tableOpts || tableOpts.columnHeaders.length <= 1) return;
+
+                tableOpts.columnHeaders.splice(colIndex, 1);
+                tableOpts.options.forEach(opt => opt.columns.splice(colIndex, 1));
+                this.renderTableOptions();
+            },
+
+            addTableOption() {
+                const tableOpts = this.data.currentQuestion.tableOptions;
+                if (!tableOpts) return;
+
+                const newCols = new Array(tableOpts.columnHeaders.length).fill('');
+                tableOpts.options.push({ columns: newCols, isCorrect: false });
+                this.renderTableOptions();
+            },
+
+            removeTableOption(optIndex) {
+                const tableOpts = this.data.currentQuestion.tableOptions;
+                if (!tableOpts || tableOpts.options.length <= 1) return;
+
+                tableOpts.options.splice(optIndex, 1);
+                this.renderTableOptions();
+            },
+
+            updateTableOptionHeader(colIndex, value) {
+                this.data.currentQuestion.tableOptions.columnHeaders[colIndex] = value;
+                this.updatePreview();
+            },
+
+            updateTableOptionCell(optIndex, colIndex, value) {
+                this.data.currentQuestion.tableOptions.options[optIndex].columns[colIndex] = value;
+                this.updatePreview();
+            },
+
+            setTableOptionCorrect(optIndex) {
+                const tableOpts = this.data.currentQuestion.tableOptions;
+                tableOpts.options.forEach((opt, i) => {
+                    opt.isCorrect = (i === optIndex);
+                });
+                this.updatePreview();
+            },
+
+            renderTableOptions() {
+                const tableOpts = this.data.currentQuestion.tableOptions;
+                if (!tableOpts) return;
+
+                // Render headers
+                const headersContainer = document.getElementById('tableOptionHeaders');
+                const colCount = tableOpts.columnHeaders.length;
+                headersContainer.style.display = 'grid';
+                headersContainer.style.gridTemplateColumns = `repeat(${colCount}, 1fr)`;
+                headersContainer.style.gap = '0.5rem';
+                headersContainer.style.padding = '0.75rem';
+
+                let headersHtml = '';
+                tableOpts.columnHeaders.forEach((header, i) => {
+                    headersHtml += `
+                        <div>
+                            <input type="text" class="form-input" value="${header}" 
+                                onchange="app.updateTableOptionHeader(${i}, this.value)"
+                                placeholder="Header ${i + 1}">
+                            ${colCount > 1 ? `
+                                <button class="btn btn-danger btn-icon btn-small" 
+                                    style="margin-top: 0.25rem; width: 100%;"
+                                    onclick="app.removeTableOptionColumn(${i})">Remove Column</button>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+                headersContainer.innerHTML = headersHtml;
+
+                // Render options
+                const optionsContainer = document.getElementById('tableOptionsContainer');
+                let optionsHtml = '';
+
+                tableOpts.options.forEach((opt, optIndex) => {
+                    optionsHtml += `
+                        <div class="table-option-row">
+                            <div class="option-letter">${String.fromCharCode(65 + optIndex)}</div>
+                            <input type="radio" name="tableOptionCorrect" 
+                                ${opt.isCorrect ? 'checked' : ''}
+                                onchange="app.setTableOptionCorrect(${optIndex})">
+                            <div class="table-option-columns" style="grid-template-columns: repeat(${colCount}, 1fr);">
+                    `;
+
+                    opt.columns.forEach((cell, colIndex) => {
+                        optionsHtml += `
+                            <input type="text" class="form-input" value="${cell}" 
+                                onchange="app.updateTableOptionCell(${optIndex}, ${colIndex}, this.value)"
+                                placeholder="${tableOpts.columnHeaders[colIndex]}">
+                        `;
+                    });
+
+                    optionsHtml += `
+                            </div>
+                            ${tableOpts.options.length > 1 ? `
+                                <button class="btn btn-danger btn-icon btn-small" 
+                                    onclick="app.removeTableOption(${optIndex})">×</button>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                optionsHtml += `
+                    <button class="btn btn-secondary btn-small" 
+                        onclick="app.addTableOption()">+ Add Option</button>
+                `;
+
+                optionsContainer.innerHTML = optionsHtml;
+                this.updatePreview();
+            },
+
+            // Linked Questions Management
+            addSubQuestion() {
+                const lq = this.data.currentQuestion.linkedQuestions;
+                if (!lq || lq.subQuestions.length >= 3) return;
+
+                const nextNum = String(parseInt(lq.subQuestions[lq.subQuestions.length - 1].questionNumber) + 1);
+                lq.subQuestions.push({
+                    questionNumber: nextNum,
+                    questionType: 'standard',
+                    question: '',
+                    options: [
+                        { text: '', isCorrect: false },
+                        { text: '', isCorrect: false },
+                        { text: '', isCorrect: false },
+                        { text: '', isCorrect: false }
+                    ],
+                    explanation: ''
+                });
+                this.renderSubQuestions();
+            },
+
+            removeSubQuestion(index) {
+                const lq = this.data.currentQuestion.linkedQuestions;
+                if (!lq || lq.subQuestions.length <= 2) return;
+
+                lq.subQuestions.splice(index, 1);
+                this.renderSubQuestions();
+            },
+
+            updateSubQuestionNumber(index, value) {
+                this.data.currentQuestion.linkedQuestions.subQuestions[index].questionNumber = value;
+                this.updatePreview();
+            },
+
+            updateSubQuestionText(index, value) {
+                this.data.currentQuestion.linkedQuestions.subQuestions[index].question = value;
+                this.updatePreview();
+            },
+
+            updateSubQuestionOption(qIndex, optIndex, value) {
+                this.data.currentQuestion.linkedQuestions.subQuestions[qIndex].options[optIndex].text = value;
+                this.updatePreview();
+            },
+
+            setSubQuestionCorrect(qIndex, optIndex) {
+                const sq = this.data.currentQuestion.linkedQuestions.subQuestions[qIndex];
+                sq.options.forEach((opt, i) => {
+                    opt.isCorrect = (i === optIndex);
+                });
+                this.updatePreview();
+            },
+
+            updateSubQuestionExplanation(index, value) {
+                this.data.currentQuestion.linkedQuestions.subQuestions[index].explanation = value;
+                this.updatePreview();
+            },
+
+            renderSubQuestions() {
+                const container = document.getElementById('subQuestionsContainer');
+                const lq = this.data.currentQuestion.linkedQuestions;
+                if (!lq) return;
+
+                let html = '';
+                lq.subQuestions.forEach((sq, qIndex) => {
+                    html += `
+                        <div class="sub-question-card">
+                            <div class="sub-question-header">
+                                <div class="sub-question-title">Question ${qIndex + 1}</div>
+                                <div class="sub-question-number">
+                                    <label class="form-label text-small" style="margin: 0;">Question #:</label>
+                                    <input type="text" class="form-input" value="${sq.questionNumber}" 
+                                        style="width: 60px;"
+                                        onchange="app.updateSubQuestionNumber(${qIndex}, this.value)">
+                                    ${lq.subQuestions.length > 2 ? `
+                                        <button class="btn btn-danger btn-icon btn-small" 
+                                            onclick="app.removeSubQuestion(${qIndex})">×</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="sub-question-body">
+                                <div>
+                                    <label class="form-label text-small">Question Text</label>
+                                    <textarea class="form-textarea" 
+                                        onchange="app.updateSubQuestionText(${qIndex}, this.value)"
+                                        placeholder="Enter question...">${sq.question}</textarea>
+                                </div>
+                                <div>
+                                    <label class="form-label text-small">Options</label>
+                                    ${sq.options.map((opt, optIndex) => `
+                                        <div class="option-item" style="margin-bottom: 0.5rem;">
+                                            <div class="option-letter">${String.fromCharCode(65 + optIndex)}</div>
+                                            <input type="radio" name="correct-sq-${qIndex}" 
+                                                ${opt.isCorrect ? 'checked' : ''}
+                                                onchange="app.setSubQuestionCorrect(${qIndex}, ${optIndex})">
+                                            <input type="text" class="form-input" 
+                                                value="${opt.text}"
+                                                onchange="app.updateSubQuestionOption(${qIndex}, ${optIndex}, this.value)"
+                                                placeholder="Option ${String.fromCharCode(65 + optIndex)}..."
+                                                style="flex: 1;">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <div>
+                                    <label class="form-label text-small">Explanation</label>
+                                    <textarea class="form-textarea" 
+                                        onchange="app.updateSubQuestionExplanation(${qIndex}, this.value)"
+                                        placeholder="Explain why this is correct...">${sq.explanation}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+
+                // Update Add button state
+                const addBtn = document.getElementById('addSubQuestionBtn');
+                if (addBtn) {
+                    addBtn.disabled = lq.subQuestions.length >= 3;
+                }
+
+                this.updatePreview();
+            },
+
+            handleSharedImage(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.data.currentQuestion.linkedQuestions.sharedImage = {
+                        fileName: file.name,
+                        dataUrl: e.target.result
+                    };
+                    this.updateSharedImagePreview();
+                    this.updatePreview();
+                };
+                reader.readAsDataURL(file);
+            },
+
+            removeSharedImage() {
+                this.data.currentQuestion.linkedQuestions.sharedImage = null;
+                this.updateSharedImagePreview();
+                this.updatePreview();
+            },
+
+            updateSharedImagePreview() {
+                const preview = document.getElementById('sharedImagePreview');
+                const img = this.data.currentQuestion.linkedQuestions?.sharedImage;
+                
+                if (img) {
+                    preview.innerHTML = `
+                        <div class="image-container">
+                            <img src="${img.dataUrl}" class="image-preview">
+                            <div class="image-remove" onclick="app.removeSharedImage()">×</div>
+                        </div>
+                    `;
+                } else {
+                    preview.innerHTML = '📷 Click to upload shared image';
+                }
+            },
+
+            addSharedTableColumn() {
+                const table = this.data.currentQuestion.linkedQuestions?.sharedTable;
+                if (!table) {
+                    this.data.currentQuestion.linkedQuestions.sharedTable = {
+                        headers: ['Column 1', 'Column 2'],
+                        rows: [['', '']]
+                    };
+                } else {
+                    table.headers.push(`Column ${table.headers.length + 1}`);
+                    table.rows.forEach(row => row.push(''));
+                }
+                this.renderSharedTable();
+            },
+
+            addSharedTableRow() {
+                const table = this.data.currentQuestion.linkedQuestions?.sharedTable;
+                if (!table) {
+                    this.data.currentQuestion.linkedQuestions.sharedTable = {
+                        headers: ['Column 1', 'Column 2'],
+                        rows: [['', '']]
+                    };
+                } else {
+                    const newRow = new Array(table.headers.length).fill('');
+                    table.rows.push(newRow);
+                }
+                this.renderSharedTable();
+            },
+
+            removeSharedTableColumn(colIndex) {
+                const table = this.data.currentQuestion.linkedQuestions?.sharedTable;
+                if (!table || table.headers.length <= 1) return;
+
+                table.headers.splice(colIndex, 1);
+                table.rows.forEach(row => row.splice(colIndex, 1));
+                this.renderSharedTable();
+            },
+
+            removeSharedTableRow(rowIndex) {
+                const table = this.data.currentQuestion.linkedQuestions?.sharedTable;
+                if (!table || table.rows.length <= 1) return;
+
+                table.rows.splice(rowIndex, 1);
+                this.renderSharedTable();
+            },
+
+            updateSharedTableHeader(colIndex, value) {
+                const table = this.data.currentQuestion.linkedQuestions?.sharedTable;
+                if (table) {
+                    table.headers[colIndex] = value;
+                    this.updatePreview();
+                }
+            },
+
+            updateSharedTableCell(rowIndex, colIndex, value) {
+                const table = this.data.currentQuestion.linkedQuestions?.sharedTable;
+                if (table) {
+                    table.rows[rowIndex][colIndex] = value;
+                    this.updatePreview();
+                }
+            },
+
+            renderSharedTable() {
+                const container = document.getElementById('sharedTableGrid');
+                const table = this.data.currentQuestion.linkedQuestions?.sharedTable;
+                if (!table) {
+                    container.innerHTML = '<p class="text-small text-muted">No table created yet. Click "+ Column" or "+ Row" to start.</p>';
+                    return;
+                }
+
+                const colCount = table.headers.length;
+                container.style.gridTemplateColumns = `repeat(${colCount + 1}, 1fr)`;
+
+                let html = '';
+                
+                // Header row
+                html += '<div class="table-cell table-header-cell"></div>';
+                table.headers.forEach((header, i) => {
+                    html += `
+                        <div class="table-cell table-header-cell">
+                            <input type="text" value="${header}" 
+                                onchange="app.updateSharedTableHeader(${i}, this.value)"
+                                placeholder="Header ${i + 1}">
+                            ${colCount > 1 ? `
+                                <button class="btn btn-danger btn-icon btn-small" 
+                                    style="margin-top: 0.25rem;"
+                                    onclick="app.removeSharedTableColumn(${i})">×</button>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                // Data rows
+                table.rows.forEach((row, rowIndex) => {
+                    html += `
+                        <div class="table-cell table-header-cell">
+                            Row ${rowIndex + 1}
+                            ${table.rows.length > 1 ? `
+                                <button class="btn btn-danger btn-icon btn-small" 
+                                    style="margin-left: 0.5rem;"
+                                    onclick="app.removeSharedTableRow(${rowIndex})">×</button>
+                            ` : ''}
+                        </div>
+                    `;
+                    row.forEach((cell, colIndex) => {
+                        html += `
+                            <div class="table-cell">
+                                <input type="text" value="${cell}" 
+                                    onchange="app.updateSharedTableCell(${rowIndex}, ${colIndex}, this.value)"
+                                    placeholder="Data">
+                            </div>
+                        `;
+                    });
+                });
+
+                container.innerHTML = html;
+                this.updatePreview();
+            },
+
+            // List Items (existing code)
+            addListItem() {
+                this.data.currentQuestion.listItems.push('');
+                this.renderListItems();
+            },
+
+            removeListItem(index) {
+                this.data.currentQuestion.listItems.splice(index, 1);
+                this.renderListItems();
+            },
+
+            renderListItems() {
+                const container = document.getElementById('listItemsContainer');
+                const items = this.data.currentQuestion.listItems;
+                const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+                
+                container.innerHTML = items.map((item, i) => `
+                    <div class="list-item">
+                        <div class="list-item-number">${romans[i] || (i + 1)}</div>
+                        <input type="text" class="form-input" id="listItem-${i}" value="${item}" 
+                            placeholder="Statement ${i + 1}..." 
+                            onchange="app.updateListItem(${i}, this.value)">
+                        ${items.length > 2 ? `
+                            <button class="btn btn-danger btn-icon btn-small" onclick="app.removeListItem(${i})">×</button>
+                        ` : ''}
+                    </div>
+                `).join('');
+            },
+
+            updateListItem(index, value) {
+                this.data.currentQuestion.listItems[index] = value;
+                this.updatePreview();
+            },
+
+            // Combinations (existing code)
+            addCombination() {
+                this.data.currentQuestion.combinations.push({
+                    label: '',
+                    indices: [],
+                    isCorrect: false
+                });
+                this.renderCombinations();
+            },
+
+            removeCombination(index) {
+                this.data.currentQuestion.combinations.splice(index, 1);
+                this.renderCombinations();
+            },
+
+            renderCombinations() {
+                const container = document.getElementById('combinationsContainer');
+                const combos = this.data.currentQuestion.combinations;
+                const items = this.data.currentQuestion.listItems;
+                const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+                
+                container.innerHTML = combos.map((combo, i) => `
+                    <div class="combination-item">
+                        <input type="radio" name="correctCombo" id="comboCorrect-${i}" 
+                            ${combo.isCorrect ? 'checked' : ''}
+                            onchange="app.setCorrectCombination(${i})">
+                        <div class="combination-checkboxes">
+                            ${items.map((item, j) => `
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="combo-${i}-${j}" 
+                                        ${combo.indices.includes(j) ? 'checked' : ''}
+                                        onchange="app.toggleComboItem(${i}, ${j})">
+                                    ${romans[j] || (j + 1)}
+                                </label>
+                            `).join('')}
+                        </div>
+                        <input type="text" class="form-input" id="comboLabel-${i}" 
+                            value="${combo.label}" 
+                            placeholder="Auto-generated" 
+                            onchange="app.updateComboLabel(${i}, this.value)"
+                            style="flex: 2;">
+                        <button class="btn btn-danger btn-icon btn-small" onclick="app.removeCombination(${i})">×</button>
+                    </div>
+                `).join('');
+
+                this.updatePreview();
+            },
+
+            toggleComboItem(comboIndex, itemIndex) {
+                const combo = this.data.currentQuestion.combinations[comboIndex];
+                const idx = combo.indices.indexOf(itemIndex);
+                
+                if (idx >= 0) {
+                    combo.indices.splice(idx, 1);
+                } else {
+                    combo.indices.push(itemIndex);
+                    combo.indices.sort();
+                }
+
+                if (!combo.label) {
+                    this.autoGenerateComboLabel(comboIndex);
+                }
+                
+                this.renderCombinations();
+            },
+
+            autoGenerateComboLabel(comboIndex) {
+                const combo = this.data.currentQuestion.combinations[comboIndex];
+                const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+                
+                if (combo.indices.length === 0) {
+                    combo.label = '';
+                } else {
+                    const labels = combo.indices.map(i => romans[i] || (i + 1));
+                    
+                    if (labels.length === 1) {
+                        combo.label = `${labels[0]} only`;
+                    } else if (labels.length === 2) {
+                        combo.label = `${labels[0]} and ${labels[1]} only`;
+                    } else {
+                        const last = labels.pop();
+                        combo.label = `${labels.join(', ')} and ${last} only`;
+                    }
+                }
+            },
+
+            updateComboLabel(index, value) {
+                this.data.currentQuestion.combinations[index].label = value;
+                this.updatePreview();
+            },
+
+            setCorrectCombination(index) {
+                this.data.currentQuestion.combinations.forEach((c, i) => {
+                    c.isCorrect = (i === index);
+                });
+                this.updatePreview();
+            },
+
+            // Images
+            handleQuestionImage(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.data.currentQuestion.image = {
+                        fileName: file.name,
+                        dataUrl: e.target.result
+                    };
+                    this.updateQuestionImagePreview();
+                    this.updatePreview();
+                };
+                reader.readAsDataURL(file);
+            },
+
+            removeQuestionImage() {
+                this.data.currentQuestion.image = null;
+                this.updateQuestionImagePreview();
+                this.updatePreview();
+            },
+
+            updateQuestionImagePreview() {
+                const preview = document.getElementById('questionImagePreview');
+                const img = this.data.currentQuestion.image;
+                
+                if (img) {
+                    preview.innerHTML = `
+                        <div class="image-container">
+                            <img src="${img.dataUrl}" class="image-preview">
+                            <div class="image-remove" onclick="app.removeQuestionImage()">×</div>
+                        </div>
+                    `;
+                } else {
+                    preview.innerHTML = '📷 Click to upload image';
+                }
+            },
+
+            handleOptionImage(index, event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.data.currentQuestion.options[index].image = {
+                        fileName: file.name,
+                        dataUrl: e.target.result
+                    };
+                    this.updateOptionImagePreview(index);
+                    this.updatePreview();
+                };
+                reader.readAsDataURL(file);
+            },
+
+            removeOptionImage(index) {
+                this.data.currentQuestion.options[index].image = null;
+                this.updateOptionImagePreview(index);
+                this.updatePreview();
+            },
+
+            updateOptionImagePreview(index) {
+                const preview = document.getElementById(`optionImagePreview-${index}`);
+                if (!preview) return;
+                
+                const img = this.data.currentQuestion.options[index].image;
+                
+                if (img) {
+                    preview.innerHTML = `
+                        <div class="image-container">
+                            <img src="${img.dataUrl}" class="image-preview" style="max-height: 100px;">
+                            <div class="image-remove" onclick="app.removeOptionImage(${index})">×</div>
+                        </div>
+                    `;
+                } else {
+                    preview.innerHTML = '📷 Upload';
+                }
+            },
+
+            // Preview
+            updatePreview() {
+                const container = document.getElementById('previewContent');
+                const q = this.data.currentQuestion;
+                const studentMode = document.getElementById('studentMode').checked;
+
+                if (!q) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">👁️</div>
+                            <p class="text-muted">Preview will appear here</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+
+                // Handle linked questions separately
+                if (q.questionType === 'linked-questions' && q.linkedQuestions) {
+                    const lq = q.linkedQuestions;
+                    
+                    // Group label
+                    if (lq.groupLabel) {
+                        html += `<div style="font-weight: 600; color: var(--primary); margin-bottom: 1rem;">${this.renderText(lq.groupLabel)} refer to the following:</div>`;
+                    }
+                    
+                    // Shared context
+                    html += `<div class="preview-question">${this.renderText(lq.sharedContext)}</div>`;
+                    
+                    // Shared image
+                    if (lq.sharedImage) {
+                        html += `<img src="${lq.sharedImage.dataUrl}" class="preview-image">`;
+                    }
+                    
+                    // Shared table
+                    if (lq.sharedTable && lq.sharedTable.headers.length > 0) {
+                        html += '<table class="preview-table"><thead><tr>';
+                        lq.sharedTable.headers.forEach(header => {
+                            html += `<th>${this.renderText(header)}</th>`;
+                        });
+                        html += '</tr></thead><tbody>';
+                        lq.sharedTable.rows.forEach(row => {
+                            html += '<tr>';
+                            row.forEach(cell => {
+                                html += `<td>${this.renderText(cell)}</td>`;
+                            });
+                            html += '</tr>';
+                        });
+                        html += '</tbody></table>';
+                    }
+                    
+                    // Sub-questions
+                    lq.subQuestions.forEach((sq, sqIndex) => {
+                        html += `<div style="margin-top: 2rem; padding-top: 1rem; border-top: 2px solid var(--border);">`;
+                        html += `<div style="font-weight: 600; margin-bottom: 0.5rem;">Question ${sq.questionNumber}</div>`;
+                        html += `<div class="preview-question">${this.renderText(sq.question)}</div>`;
+                        
+                        html += '<div class="preview-options">';
+                        sq.options.forEach((opt, i) => {
+                            const isCorrect = opt.isCorrect && !studentMode;
+                            html += `
+                                <div class="preview-option ${isCorrect ? 'correct' : ''}">
+                                    <div class="preview-option-letter">${String.fromCharCode(65 + i)}</div>
+                                    <div class="preview-option-content">${this.renderText(opt.text)}</div>
+                                </div>
+                            `;
+                        });
+                        html += '</div>';
+                        
+                        if (sq.explanation && !studentMode) {
+                            html += `
+                                <div class="preview-explanation">
+                                    <div class="preview-explanation-title">Explanation</div>
+                                    <div>${this.renderText(sq.explanation)}</div>
+                                </div>
+                            `;
+                        }
+                        html += '</div>';
+                    });
+                    
+                    container.innerHTML = html;
+                    return;
+                }
+
+                // Reference table (if exists)
+                if (q.referenceTable && q.referenceTable.headers.length > 0) {
+                    html += '<table class="preview-table"><thead><tr>';
+                    q.referenceTable.headers.forEach(header => {
+                        html += `<th>${this.renderText(header)}</th>`;
+                    });
+                    html += '</tr></thead><tbody>';
+                    q.referenceTable.rows.forEach(row => {
+                        html += '<tr>';
+                        row.forEach(cell => {
+                            html += `<td>${this.renderText(cell)}</td>`;
+                        });
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table>';
+                }
+
+                // Question text
+                if (q.questionType === 'list-combo') {
+                    html += `<div class="preview-question">${this.renderText(q.questionText)}</div>`;
+                    
+                    if (q.listItems.length > 0) {
+                        const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+                        html += '<div class="preview-list-items">';
+                        q.listItems.forEach((item, i) => {
+                            if (item.trim()) {
+                                html += `
+                                    <div class="preview-list-item">
+                                        <span class="preview-list-number">${romans[i]}.</span>
+                                        <span>${this.renderText(item)}</span>
+                                    </div>
+                                `;
+                            }
+                        });
+                        html += '</div>';
+                    }
+                } else {
+                    html += `<div class="preview-question">${this.renderText(q.questionText)}</div>`;
+                }
+
+                // Question image
+                if (q.image) {
+                    html += `<img src="${q.image.dataUrl}" class="preview-image">`;
+                }
+
+                // Options
+                html += '<div class="preview-options">';
+                
+                if (q.questionType === 'list-combo') {
+                    q.combinations.forEach((combo, i) => {
+                        const isCorrect = combo.isCorrect && !studentMode;
+                        html += `
+                            <div class="preview-option ${isCorrect ? 'correct' : ''}">
+                                <div class="preview-option-letter">${String.fromCharCode(65 + i)}</div>
+                                <div class="preview-option-content">${combo.label}</div>
+                            </div>
+                        `;
+                    });
+                } else if (q.questionType === 'table-options') {
+                    if (q.tableOptions) {
+                        q.tableOptions.options.forEach((opt, i) => {
+                            const isCorrect = opt.isCorrect && !studentMode;
+                            html += `
+                                <div class="preview-option ${isCorrect ? 'correct' : ''}">
+                                    <div class="preview-option-letter">${String.fromCharCode(65 + i)}</div>
+                                    <div class="preview-option-content">
+                                        <table class="preview-table" style="margin: 0;">
+                                            <thead><tr>
+                            `;
+                            q.tableOptions.columnHeaders.forEach(header => {
+                                html += `<th>${this.renderText(header)}</th>`;
+                            });
+                            html += '</tr></thead><tbody><tr>';
+                            opt.columns.forEach(cell => {
+                                html += `<td>${this.renderText(cell)}</td>`;
+                            });
+                            html += `
+                                            </tr></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    }
+                } else {
+                    q.options.forEach((opt, i) => {
+                        const isCorrect = opt.isCorrect && !studentMode;
+                        html += `
+                            <div class="preview-option ${isCorrect ? 'correct' : ''}">
+                                <div class="preview-option-letter">${String.fromCharCode(65 + i)}</div>
+                                <div class="preview-option-content">
+                                    ${opt.image ? `<img src="${opt.image.dataUrl}" class="preview-image" style="max-height: 150px;">` : ''}
+                                    ${opt.text ? this.renderText(opt.text) : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                html += '</div>';
+
+                // Explanation
+                if (q.explanation && !studentMode) {
+                    html += `
+                        <div class="preview-explanation">
+                            <div class="preview-explanation-title">Explanation</div>
+                            <div>${this.renderText(q.explanation)}</div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = html;
+            },
+
+            // Comprehensive text rendering: Markdown → Math → Chemistry
+            renderText(text) {
+                if (!text) return '';
+                
+                // Check if libraries are loaded
+                if (!window.marked || !window.renderMathInElement) {
+                    console.warn('Markdown/Math libraries not loaded yet, using fallback');
+                    return this.formatChemistry(text);
+                }
+                
+                try {
+                    // Step 1: Parse markdown
+                    let html = marked.parse(text, {
+                        breaks: true,
+                        gfm: true
+                    });
+                    
+                    // Step 2: Render KaTeX math
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = html;
+                    
+                    // Render math with KaTeX
+                    renderMathInElement(tempDiv, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '$', right: '$', display: false},
+                            {left: '\\(', right: '\\)', display: false},
+                            {left: '\\[', right: '\\]', display: true}
+                        ],
+                        throwOnError: false,
+                        trust: true,
+                        strict: false
+                    });
+                    
+                    html = tempDiv.innerHTML;
+                    
+                    // Step 3: Apply basic chemistry formatting to non-math text
+                    html = this.formatChemistryInHTML(html);
+                    
+                    return html;
+                } catch (error) {
+                    console.error('Rendering error:', error);
+                    // Fallback: just apply basic chemistry formatting
+                    return this.formatChemistry(text);
+                }
+            },
+            
+            formatChemistry(text) {
+                if (!text) return '';
+                
+                return text
+                    .replace(/(\d+)/g, '<sub>$1</sub>')
+                    .replace(/\^(\d+[-+]?)/g, '<sup>$1</sup>')
+                    .replace(/#/g, '≡')
+                    .replace(/\*/g, '·');
+            },
+            
+            formatChemistryInHTML(html) {
+                // Apply chemistry formatting only to text nodes, not inside <span class="katex">
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = html;
+                
+                const walk = (node) => {
+                    if (node.nodeType === 3) { // Text node
+                        // Check if parent is not a math element
+                        const parent = node.parentElement;
+                        if (parent && !parent.classList.contains('katex') && 
+                            !parent.classList.contains('katex-html') &&
+                            parent.tagName !== 'CODE' && 
+                            parent.tagName !== 'PRE') {
+                            
+                            const formatted = this.formatChemistry(node.textContent);
+                            if (formatted !== node.textContent) {
+                                const span = document.createElement('span');
+                                span.innerHTML = formatted;
+                                node.replaceWith(span);
+                            }
+                        }
+                    } else if (node.nodeType === 1 && node.childNodes.length > 0) {
+                        // Element node - walk children
+                        Array.from(node.childNodes).forEach(child => walk(child));
+                    }
+                };
+                
+                walk(tempDiv);
+                return tempDiv.innerHTML;
+            },
+
+            // Populate Editor
+            populateQuestionEditor() {
+                const q = this.data.currentQuestion;
+                if (!q) return;
+
+                // Set question type
+                document.getElementById('questionType').value = q.questionType;
+                
+                // Set question text
+                document.getElementById('questionText').value = q.questionText;
+                document.getElementById('explanation').value = q.explanation || '';
+                
+                // Set metadata
+                document.getElementById('metaTopic').value = q.meta.topic || '';
+                document.getElementById('metaDifficulty').value = q.meta.difficulty || '';
+                document.getElementById('metaQuestionType').value = q.meta.questionType || '';
+
+                // Update image preview
+                this.updateQuestionImagePreview();
+
+                // Show/hide sections based on type
+                const showListCombo = q.questionType === 'list-combo';
+                const showRefTable = q.questionType === 'table-reference';
+                const showTableOptions = q.questionType === 'table-options';
+                const showLinkedQuestions = q.questionType === 'linked-questions';
+                const showStandardOptions = !showListCombo && !showTableOptions && !showLinkedQuestions;
+                const showQuestionText = !showLinkedQuestions;
+
+                document.getElementById('listItemsSection').classList.toggle('hidden', !showListCombo);
+                document.getElementById('combinationsSection').classList.toggle('hidden', !showListCombo);
+                document.getElementById('referenceTableSection').classList.toggle('hidden', !showRefTable);
+                document.getElementById('tableOptionsSection').classList.toggle('hidden', !showTableOptions);
+                document.getElementById('linkedQuestionsSection').classList.toggle('hidden', !showLinkedQuestions);
+                document.getElementById('optionsSection').classList.toggle('hidden', !showStandardOptions);
+                
+                // Hide question text and image for linked questions (they're in sub-questions)
+                document.getElementById('questionText').closest('.form-group').classList.toggle('hidden', !showQuestionText);
+                document.getElementById('questionImageInput').closest('.form-group').classList.toggle('hidden', !showQuestionText);
+
+                // Populate appropriate sections
+                if (showListCombo) {
+                    this.renderListItems();
+                    this.renderCombinations();
+                } else if (showRefTable) {
+                    this.renderReferenceTable();
+                    this.renderStandardOptions();
+                } else if (showTableOptions) {
+                    this.renderTableOptions();
+                } else if (showLinkedQuestions) {
+                    // Populate linked questions fields
+                    const lq = q.linkedQuestions;
+                    document.getElementById('groupLabel').value = lq.groupLabel || '';
+                    document.getElementById('sharedContext').value = lq.sharedContext || '';
+                    this.updateSharedImagePreview();
+                    this.renderSharedTable();
+                    this.renderSubQuestions();
+                } else {
+                    this.renderStandardOptions();
+                }
+
+                this.updatePreview();
+            },
+
+            renderStandardOptions() {
+                const container = document.getElementById('optionsContainer');
+                const options = this.data.currentQuestion.options;
+                const isImageOptions = this.data.currentQuestion.questionType === 'image-options';
+
+                container.innerHTML = options.map((opt, i) => `
+                    <div class="option-item">
+                        <div class="option-letter">${String.fromCharCode(65 + i)}</div>
+                        <input type="checkbox" id="correct-${i}" ${opt.isCorrect ? 'checked' : ''}>
+                        <input type="text" class="form-input" id="option-${i}" 
+                            value="${opt.text}" placeholder="Option ${String.fromCharCode(65 + i)}..."
+                            style="flex: 1;">
+                        ${isImageOptions ? `
+                            <div class="image-upload-area" style="padding: 0.5rem; min-width: 100px;"
+                                onclick="document.getElementById('optionImage-${i}').click()">
+                                <div id="optionImagePreview-${i}">📷 Upload</div>
+                            </div>
+                            <input type="file" id="optionImage-${i}" accept="image/*" style="display:none;"
+                                onchange="app.handleOptionImage(${i}, event)">
+                        ` : ''}
+                    </div>
+                `).join('');
+
+                // Update image previews
+                if (isImageOptions) {
+                    options.forEach((opt, i) => this.updateOptionImagePreview(i));
+                }
+            },
+
+            // Export/Import
+            exportJSON() {
+                const output = {};
+
+                this.data.sections.forEach(section => {
+                    // Create section object with learn content if available
+                    const sectionExport = {};
+                    
+                    // Add title
+                    sectionExport.title = section.title;
+                    
+                    // Add learn content if available
+                    if (section.learnBlocks) {
+                        sectionExport.learnBlocks = section.learnBlocks;
+                    }
+                    if (section.learnHTML) {
+                        sectionExport.learn = section.learnHTML;
+                    }
+                    
+                    // Add practice questions
+                    sectionExport.practice = section.questions.map(q => {
+                        // Handle linked questions export
+                        if (q.questionType === 'linked-questions' && q.linkedQuestions) {
+                            const lq = q.linkedQuestions;
+                            return {
+                                questionGroup: {
+                                    groupLabel: lq.groupLabel,
+                                    context: lq.sharedContext,
+                                    contextImage: lq.sharedImage ? lq.sharedImage.fileName : null,
+                                    referenceTable: lq.sharedTable && lq.sharedTable.headers.length > 0 ? lq.sharedTable : null,
+                                    questions: lq.subQuestions.map(sq => ({
+                                        questionNumber: sq.questionNumber,
+                                        question: sq.question,
+                                        options: sq.options.map(o => o.text),
+                                        correct: sq.options.findIndex(o => o.isCorrect),
+                                        explanation: sq.explanation || ''
+                                    }))
+                                }
+                            };
+                        }
+                        
+                        const exported = {
+                            question: q.questionText,
+                            explanation: q.explanation || ''
+                        };
+
+                        // Add reference table if exists
+                        if (q.referenceTable && q.referenceTable.headers.length > 0) {
+                            exported.referenceTable = q.referenceTable;
+                        }
+
+                        // Handle different question types
+                        if (q.questionType === 'list-combo') {
+                            const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+                            const listText = q.listItems.map((item, i) => `${romans[i]}. ${item}`).join('\n');
+                            exported.question = q.questionText + '\n' + listText;
+                            exported.options = q.combinations.map(c => c.label);
+                            exported.correct = q.combinations.findIndex(c => c.isCorrect);
+                        } else if (q.questionType === 'table-options') {
+                            exported.tableOptions = q.tableOptions;
+                            exported.correct = q.tableOptions.options.findIndex(o => o.isCorrect);
+                        } else {
+                            exported.options = q.options.map(o => o.text || String.fromCharCode(65 + q.options.indexOf(o)));
+                            exported.correct = q.options.findIndex(o => o.isCorrect);
+
+                            const hasImages = q.options.some(o => o.image);
+                            if (hasImages) {
+                                exported.optionImages = q.options.map(o => o.image ? o.image.fileName : null);
+                            }
+                        }
+
+                        if (q.image) {
+                            exported.image = q.image.fileName;
+                        }
+
+                        return exported;
+                    });
+                    
+                    // Assign the complete section object to output
+                    output[section.id] = sectionExport;
+                });
+
+                const json = JSON.stringify(output, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'chemistry-questions.json';
+                a.click();
+                URL.revokeObjectURL(url);
+
+                this.showToast('JSON exported successfully', 'success');
+            },
+
+            importJSON() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const json = JSON.parse(event.target.result);
+                            this.processImportedJSON(json);
+                            this.showToast('JSON imported successfully', 'success');
+                        } catch (err) {
+                            this.showToast('Error parsing JSON: ' + err.message, 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                
+                input.click();
+            },
+
+            processImportedJSON(json) {
+                this.data.sections = [];
+
+                Object.keys(json).forEach(sectionId => {
+                    const sectionData = json[sectionId];
+                    
+                    // Initialize section with learn content fields
+                    const section = {
+                        id: sectionId,
+                        title: sectionId,
+                        learnBlocks: null,
+                        learnHTML: null,
+                        questions: []
+                    };
+                    
+                    // Check if it's Content Builder format (object with title/learnBlocks/learn)
+                    if (sectionData && typeof sectionData === 'object' && !Array.isArray(sectionData)) {
+                        // Content Builder or merged format
+                        section.title = sectionData.title || sectionId;
+                        section.learnBlocks = sectionData.learnBlocks || null;
+                        section.learnHTML = sectionData.learn || null;
+                        
+                        // Check if it also has practice questions
+                        const questions = sectionData.practice || [];
+                        section.questions = questions.map(q => {
+                            // Handle linked questions import
+                            if (q.questionGroup) {
+                                const qg = q.questionGroup;
+                                return {
+                                    uid: 'q_' + Date.now() + '_' + Math.random(),
+                                    questionType: 'linked-questions',
+                                    questionText: '',
+                                    explanation: '',
+                                    image: null,
+                                    options: [],
+                                    listItems: [],
+                                    combinations: [],
+                                    referenceTable: null,
+                                    tableOptions: null,
+                                    linkedQuestions: {
+                                        groupLabel: qg.groupLabel || '',
+                                        sharedContext: qg.context || '',
+                                        sharedImage: qg.contextImage ? { fileName: qg.contextImage, dataUrl: null } : null,
+                                        sharedTable: qg.referenceTable || null,
+                                        subQuestions: qg.questions.map(sq => ({
+                                            questionNumber: sq.questionNumber || '',
+                                            questionType: 'standard',
+                                            question: sq.question || '',
+                                            options: sq.options.map((text, i) => ({
+                                                text: text,
+                                                isCorrect: i === sq.correct
+                                            })),
+                                            explanation: sq.explanation || ''
+                                        }))
+                                    },
+                                    meta: {
+                                        topic: '',
+                                        difficulty: '',
+                                        questionType: ''
+                                    }
+                                };
+                            }
+                            
+                            // Detect question type
+                            let questionType = 'standard';
+                            if (q.tableOptions) {
+                                questionType = 'table-options';
+                            } else if (q.referenceTable) {
+                                questionType = 'table-reference';
+                            } else if (q.optionImages) {
+                                questionType = 'image-options';
+                            } else if (q.question.includes('\nI.')) {
+                                questionType = 'list-combo';
+                            }
+
+                            const question = {
+                                uid: 'q_' + Date.now() + '_' + Math.random(),
+                                questionType: questionType,
+                                questionText: '',
+                                options: [],
+                                explanation: q.explanation || '',
+                                image: q.image ? { fileName: q.image, dataUrl: null } : null,
+                                listItems: [],
+                                combinations: [],
+                                referenceTable: q.referenceTable || null,
+                                tableOptions: q.tableOptions || null,
+                                linkedQuestions: null,
+                                meta: {
+                                    topic: '',
+                                    difficulty: '',
+                                    questionType: ''
+                                }
+                            };
+
+                            if (questionType === 'list-combo') {
+                                const parts = q.question.split('\n');
+                                question.questionText = parts[0];
+                                
+                                const romans = ['I.', 'II.', 'III.', 'IV.', 'V.', 'VI.', 'VII.', 'VIII.'];
+                                question.listItems = parts.slice(1)
+                                    .filter(p => romans.some(r => p.trim().startsWith(r)))
+                                    .map(p => {
+                                        const roman = romans.find(r => p.trim().startsWith(r));
+                                        return p.trim().substring(roman.length).trim();
+                                    });
+
+                                question.combinations = q.options.map((label, i) => ({
+                                    label: label,
+                                    indices: this.parseComboIndices(label),
+                                    isCorrect: i === q.correct
+                                }));
+                            } else if (questionType === 'table-options') {
+                                question.questionText = q.question;
+                                // tableOptions already assigned
+                            } else {
+                                question.questionText = q.question;
+                                question.options = q.options.map((text, i) => ({
+                                    text: text,
+                                    isCorrect: i === q.correct,
+                                    image: q.optionImages && q.optionImages[i] ? 
+                                        { fileName: q.optionImages[i], dataUrl: null } : null
+                                }));
+                            }
+
+                            return question;
+                        });
+                    } else if (Array.isArray(sectionData)) {
+                        // MCQ Editor format (array of questions)
+                        section.questions = sectionData.map(q => {
+                            // Handle linked questions import
+                            if (q.questionGroup) {
+                                const qg = q.questionGroup;
+                                return {
+                                    uid: 'q_' + Date.now() + '_' + Math.random(),
+                                    questionType: 'linked-questions',
+                                    questionText: '',
+                                    explanation: '',
+                                    image: null,
+                                    options: [],
+                                    listItems: [],
+                                    combinations: [],
+                                    referenceTable: null,
+                                    tableOptions: null,
+                                    linkedQuestions: {
+                                        groupLabel: qg.groupLabel || '',
+                                        sharedContext: qg.context || '',
+                                        sharedImage: qg.contextImage ? { fileName: qg.contextImage, dataUrl: null } : null,
+                                        sharedTable: qg.referenceTable || null,
+                                        subQuestions: qg.questions.map(sq => ({
+                                            questionNumber: sq.questionNumber || '',
+                                            questionType: 'standard',
+                                            question: sq.question || '',
+                                            options: sq.options.map((text, i) => ({
+                                                text: text,
+                                                isCorrect: i === sq.correct
+                                            })),
+                                            explanation: sq.explanation || ''
+                                        }))
+                                    },
+                                    meta: {
+                                        topic: '',
+                                        difficulty: '',
+                                        questionType: ''
+                                    }
+                                };
+                            }
+                            
+                            // Detect question type
+                            let questionType = 'standard';
+                            if (q.tableOptions) {
+                                questionType = 'table-options';
+                            } else if (q.referenceTable) {
+                                questionType = 'table-reference';
+                            } else if (q.optionImages) {
+                                questionType = 'image-options';
+                            } else if (q.question.includes('\nI.')) {
+                                questionType = 'list-combo';
+                            }
+
+                            const question = {
+                                uid: 'q_' + Date.now() + '_' + Math.random(),
+                                questionType: questionType,
+                                questionText: '',
+                                options: [],
+                                explanation: q.explanation || '',
+                                image: q.image ? { fileName: q.image, dataUrl: null } : null,
+                                listItems: [],
+                                combinations: [],
+                                referenceTable: q.referenceTable || null,
+                                tableOptions: q.tableOptions || null,
+                                linkedQuestions: null,
+                                meta: {
+                                    topic: '',
+                                    difficulty: '',
+                                    questionType: ''
+                                }
+                            };
+
+                            if (questionType === 'list-combo') {
+                                const parts = q.question.split('\n');
+                                question.questionText = parts[0];
+                                
+                                const romans = ['I.', 'II.', 'III.', 'IV.', 'V.', 'VI.', 'VII.', 'VIII.'];
+                                question.listItems = parts.slice(1)
+                                    .filter(p => romans.some(r => p.trim().startsWith(r)))
+                                    .map(p => {
+                                        const roman = romans.find(r => p.trim().startsWith(r));
+                                        return p.trim().substring(roman.length).trim();
+                                    });
+
+                                question.combinations = q.options.map((label, i) => ({
+                                    label: label,
+                                    indices: this.parseComboIndices(label),
+                                    isCorrect: i === q.correct
+                                }));
+                            } else if (questionType === 'table-options') {
+                                question.questionText = q.question;
+                                // tableOptions already assigned
+                            } else {
+                                question.questionText = q.question;
+                                question.options = q.options.map((text, i) => ({
+                                    text: text,
+                                    isCorrect: i === q.correct,
+                                    image: q.optionImages && q.optionImages[i] ? 
+                                        { fileName: q.optionImages[i], dataUrl: null } : null
+                                }));
+                            }
+
+                            return question;
+                        });
+                    }
+                    
+                    this.data.sections.push(section);
+                });
+
+                this.saveToStorage();
+                this.render();
+            },
+
+            parseComboIndices(label) {
+                const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+                const indices = [];
+                
+                romans.forEach((roman, i) => {
+                    if (label.includes(roman)) {
+                        indices.push(i);
+                    }
+                });
+                
+                return indices;
+            },
+
+            // Storage
+            saveToStorage() {
+                localStorage.setItem('chemMCQData', JSON.stringify(this.data));
+            },
+
+            loadFromStorage() {
+                const saved = localStorage.getItem('chemMCQData');
+                if (saved) {
+                    this.data = JSON.parse(saved);
+                }
+            },
+
+            // Helpers
+            getCurrentSection() {
+                return this.data.sections.find(s => s.id === this.data.currentSection);
+            },
+
+            showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                document.body.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            },
+
+            // Rendering
+            render() {
+                this.renderSidebar();
+                this.renderMainArea();
+            },
+
+            renderSidebar() {
+                const container = document.getElementById('sectionList');
+                
+                if (this.data.sections.length === 0) {
+                    container.innerHTML = '<div class="empty-state text-muted text-small">No sections yet</div>';
+                    return;
+                }
+
+                container.innerHTML = this.data.sections.map(section => `
+                    <div class="section-item ${section.id === this.data.currentSection ? 'active' : ''}"
+                        onclick="app.selectSection('${section.id}')">
+                        <div>
+                            <div class="section-title">${section.title}</div>
+                            <div class="section-count">${section.questions.length} questions</div>
+                        </div>
+                        <div class="section-actions">
+                            <button class="btn btn-secondary btn-icon btn-small" 
+                                onclick="event.stopPropagation(); app.editSection('${section.id}')">✎</button>
+                            <button class="btn btn-danger btn-icon btn-small" 
+                                onclick="event.stopPropagation(); app.deleteSection('${section.id}')">×</button>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            renderMainArea() {
+                const section = this.getCurrentSection();
+                const sectionView = document.getElementById('sectionView');
+                const questionEditor = document.getElementById('questionEditor');
+                const emptyState = document.getElementById('emptyState');
+
+                if (this.data.editingQuestion) {
+                    sectionView.classList.add('hidden');
+                    questionEditor.classList.remove('hidden');
+                    emptyState.classList.add('hidden');
+                } else if (section) {
+                    sectionView.classList.remove('hidden');
+                    questionEditor.classList.add('hidden');
+                    emptyState.classList.add('hidden');
+                    
+                    document.getElementById('sectionTitle').textContent = section.title;
+                    document.getElementById('sectionId').textContent = section.id;
+                    
+                    this.renderQuestionList(section);
+                } else {
+                    sectionView.classList.add('hidden');
+                    questionEditor.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
+                }
+            },
+
+            renderQuestionList(section) {
+                const container = document.getElementById('questionList');
+                
+                if (section.questions.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><p class="text-muted">No questions yet. Click "Add Question" to create one.</p></div>';
+                    return;
+                }
+
+                const typeLabels = {
+                    'standard': 'Standard MCQ',
+                    'list-combo': 'List-Combination',
+                    'image-options': 'Image Options',
+                    'table-options': 'Table Options',
+                    'table-reference': 'Table Reference',
+                    'linked-questions': 'Linked Questions'
+                };
+
+                container.innerHTML = section.questions.map((q, index) => {
+                    let displayText = q.questionText;
+                    if (q.questionType === 'linked-questions' && q.linkedQuestions) {
+                        displayText = `${q.linkedQuestions.groupLabel || 'Linked Questions'}: ${q.linkedQuestions.sharedContext.substring(0, 100)}...`;
+                    }
+                    
+                    return `
+                        <div class="question-card" onclick="app.editQuestion('${q.uid}')">
+                            <div class="question-card-header">
+                                <span class="question-card-number">Question ${index + 1}</span>
+                                <span class="question-card-type">${typeLabels[q.questionType] || q.questionType}</span>
+                            </div>
+                            <div class="question-card-text">${displayText}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        };
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
